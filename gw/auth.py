@@ -265,6 +265,14 @@ READONLY_SCOPES = [
 ]
 
 
+_WRITE_SCOPES_OF_READONLY = {
+    "https://www.googleapis.com/auth/drive",
+    "https://www.googleapis.com/auth/drive.file",
+    "https://www.googleapis.com/auth/spreadsheets",
+    "https://www.googleapis.com/auth/documents",
+}
+
+
 def _readonly():
     return os.environ.get("GW_READONLY", "").strip().lower() in ("1", "true", "yes")
 
@@ -644,6 +652,9 @@ def check_scopes(credentials, any_of, account=None):
         return
     granted = _granted_scopes(credentials)
     if granted and not granted & set(any_of):
+        if _readonly() and set(any_of) & _WRITE_SCOPES_OF_READONLY:
+            # A Drive/Sheets/Docs write under GW_READONLY: same refusal as a 403 would give.
+            raise ReadOnlyError(readonly_message())
         raise MissingScopeError(missing_scope_message(any_of, account))
 
 

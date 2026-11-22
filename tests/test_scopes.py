@@ -74,3 +74,14 @@ def test_load_json_reads_inline_and_at_file(tmp_path):
     assert _common.load_json('{"a": 1}') == _common.load_json(f"@{path}") == {"a": 1}
     with pytest.raises(ValueError):
         _common.load_json("{nope")
+
+
+def test_readonly_write_gets_the_readonly_refusal(monkeypatch):
+    monkeypatch.setenv("GW_READONLY", "1")
+    monkeypatch.setenv("GW_READONLY_MESSAGE", "use the review queue")
+    readonly = creds(auth.READONLY_SCOPES)
+    with pytest.raises(auth.ReadOnlyError, match="use the review queue"):
+        auth.check_scopes(readonly, ["https://www.googleapis.com/auth/spreadsheets"])
+    auth.check_scopes(readonly, ["https://www.googleapis.com/auth/spreadsheets.readonly"])  # reads pass
+    with pytest.raises(auth.MissingScopeError, match="GW_READONLY=1"):
+        auth.check_scopes(readonly, ["https://www.googleapis.com/auth/tasks"])
