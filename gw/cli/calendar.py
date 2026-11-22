@@ -60,7 +60,9 @@ def register(subparsers):
 
 def handle(args):
     action = args.action
-    if action == "list":
+    if getattr(args, "func", None):  # subcommands added by gw.cli.calendar_more
+        args.func(args)
+    elif action == "list":
         cmd_list(args)
     elif action == "events":
         cmd_events(args)

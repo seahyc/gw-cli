@@ -68,7 +68,12 @@ def register(subparsers):
 
 def handle(args):
     action = args.action
-    if action == "list":
+    if getattr(args, "func", None):  # subcommands added by other modules
+        args.func(args)
+    elif action == "create" and getattr(args, "cell", None):
+        from gw.cli.sheets_comments import cmd_create_on_cell
+        cmd_create_on_cell(args)
+    elif action == "list":
         cmd_list(args)
     elif action == "create":
         cmd_create(args)
