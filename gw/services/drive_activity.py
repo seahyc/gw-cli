@@ -170,7 +170,7 @@ def resolve_people(people_service, activities):
             response = people_service.people().getBatchGet(
                 resourceNames=ids[start:start + 50], personFields="names,emailAddresses"
             ).execute()
-        except Exception:  # best effort: unresolved ids stay as people/ID
+        except Exception:  # noqa: BLE001 - best effort: unresolved ids stay as people/ID
             break
         for r in response.get("responses", []):
             person = r.get("person") or {}

@@ -4,7 +4,12 @@ import functools
 import json
 from pathlib import Path
 
-from gw.auth import MissingScopeError, current_account, is_scope_error, missing_scope_message
+from gw.auth import (
+    MissingScopeError,
+    current_account,
+    is_scope_error,
+    missing_scope_message,
+)
 from gw.output import error, success
 
 

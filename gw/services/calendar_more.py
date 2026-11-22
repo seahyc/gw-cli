@@ -4,7 +4,6 @@ import uuid
 
 from gw.services.calendar import _correct_time_format_for_api as _rfc3339
 
-
 # -- free/busy -------------------------------------------------------------------
 
 def freebusy_body(time_min, time_max, calendars, timezone=None, group_expansion_max=None,

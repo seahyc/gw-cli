@@ -283,7 +283,7 @@ WORKSPACE_ONLY = (
 def _delegate_call(call):
     try:
         return call()
-    except Exception as e:  # noqa: BLE001 - add the Workspace hint, keep Google's text
+    except Exception as e:
         text = str(e)
         hints = ("domain-wide", "FAILED_PRECONDITION", "not available", "HttpError 400")
         if any(h in text for h in hints):

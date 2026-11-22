@@ -102,6 +102,7 @@ def test_delegate_errors_explain_workspace_only():
 def test_sharing_commands_need_sharing_scope(capsys):
     import json
     from types import SimpleNamespace
+
     from gw import auth
     from gw.cli import gmail_mailbox as cli
     creds = SimpleNamespace(scopes=["https://www.googleapis.com/auth/gmail.settings.basic"], granted_scopes=None)

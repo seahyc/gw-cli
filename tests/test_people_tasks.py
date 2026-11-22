@@ -100,9 +100,10 @@ def test_list_tasks_and_tasklists_page():
 
 
 def test_tasks_command_reports_missing_scope(capsys):
+    import argparse
+
     from gw import auth
     from gw.cli import tasks as cli
-    import argparse
     parser = argparse.ArgumentParser()
     cli.register(parser.add_subparsers(dest="service"))
     args = parser.parse_args(["tasks", "lists"])
