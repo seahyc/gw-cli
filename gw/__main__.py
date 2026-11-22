@@ -10,7 +10,7 @@ from pathlib import Path
 import shutil
 import sys
 
-from gw.cli import gmail, drive, docs, sheets, calendar, forms, slides, comments, api
+from gw.cli import gmail, drive, docs, sheets, calendar, forms, slides, comments, api, contacts, tasks
 from gw import throttle
 from gw.cli import calendar_more, docs_collab, drive_activity, gmail_mailbox, sheets_comments, sheets_objects
 
@@ -201,6 +201,8 @@ def main():
     forms.register(subparsers)
     slides.register(subparsers)
     comments.register(subparsers)
+    contacts.register(subparsers)
+    tasks.register(subparsers)
     api.register(subparsers)
     docs_collab.register(subparsers)  # after docs + comments: extends both
     sheets_comments.register(subparsers)  # after sheets + comments: extends both
