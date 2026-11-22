@@ -12,7 +12,7 @@ import sys
 
 from gw.cli import gmail, drive, docs, sheets, calendar, forms, slides, comments, api
 from gw import throttle
-from gw.cli import docs_collab, sheets_comments, sheets_objects
+from gw.cli import docs_collab, drive_activity, sheets_comments, sheets_objects
 
 
 def _subparser_choices(parser):
@@ -205,6 +205,7 @@ def main():
     docs_collab.register(subparsers)  # after docs + comments: extends both
     sheets_comments.register(subparsers)  # after sheets + comments: extends both
     sheets_objects.register(subparsers)  # charts, pivots, tables, developer metadata
+    drive_activity.register(subparsers)  # drive activity, changes, watch, channel-stop
 
     account, argv = _extract_account_flag(sys.argv[1:])
     if account:
