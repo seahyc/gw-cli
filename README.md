@@ -10,13 +10,13 @@ Requires Python 3.10+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 # Clone and create a shell wrapper
-git clone https://github.com/seahyc/gw-cli.git ~/Code/gw-cli
+git clone https://github.com/seahyc/gw-cli.git ~/Code/tools/gw-cli
 
 # Create the wrapper script
 mkdir -p ~/.local/bin
 cat > ~/.local/bin/gw << 'EOF'
 #!/bin/bash
-exec uv run --project ~/Code/gw-cli python -m gw "$@"
+exec uv run --project ~/Code/tools/gw-cli python -m gw "$@"
 EOF
 chmod +x ~/.local/bin/gw
 ```
