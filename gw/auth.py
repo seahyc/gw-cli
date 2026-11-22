@@ -42,6 +42,9 @@ SERVICE_VERSIONS = {
     "forms": "v1",
     "slides": "v1",
     "script": "v1",
+    "driveactivity": "v2",
+    "people": "v1",
+    "tasks": "v1",
     "oauth2": "v2",
 }
 
@@ -57,10 +60,14 @@ ALL_SCOPES = [
     "https://www.googleapis.com/auth/gmail.modify",
     "https://www.googleapis.com/auth/gmail.labels",
     "https://www.googleapis.com/auth/gmail.settings.basic",
+    # Forwarding, auto-forwarding, send-as aliases and delegates
+    "https://www.googleapis.com/auth/gmail.settings.sharing",
     # Drive (including sharing)
     "https://www.googleapis.com/auth/drive",
     "https://www.googleapis.com/auth/drive.readonly",
     "https://www.googleapis.com/auth/drive.file",
+    # Drive Activity API v2 (who changed what, and when)
+    "https://www.googleapis.com/auth/drive.activity.readonly",
     # Docs
     "https://www.googleapis.com/auth/documents.readonly",
     "https://www.googleapis.com/auth/documents",
@@ -84,6 +91,11 @@ ALL_SCOPES = [
     # Search Console and site ownership verification
     "https://www.googleapis.com/auth/webmasters",
     "https://www.googleapis.com/auth/siteverification",
+    # People API: contacts and "other contacts"
+    "https://www.googleapis.com/auth/contacts",
+    "https://www.googleapis.com/auth/contacts.other.readonly",
+    # Tasks API
+    "https://www.googleapis.com/auth/tasks",
 ]
 
 
@@ -601,12 +613,55 @@ def current_account():
         return None
 
 
-def get_service(service_name, version=None):
+class MissingScopeError(PermissionError):
+    """The stored token was not granted a scope this command needs."""
+
+
+def missing_scope_message(scopes, account=None):
+    """Tell the caller which scope is missing and how to get it."""
+    scopes = [scopes] if isinstance(scopes, str) else list(scopes)
+    who = f" for {account}" if account else ""
+    wanted = scopes[0] if len(scopes) == 1 else " or ".join(scopes)
+    message = (
+        f"This command needs the Google OAuth scope {wanted}, which the stored token{who} "
+        f"was not granted. Run `gw auth login` to grant the new scopes."
+    )
+    if _readonly():
+        message += " (GW_READONLY=1 limits tokens to Drive, Sheets and Docs read-only scopes.)"
+    return message
+
+
+def _granted_scopes(credentials):
+    return set(getattr(credentials, "granted_scopes", None) or getattr(credentials, "scopes", None) or [])
+
+
+def check_scopes(credentials, any_of, account=None):
+    """Raise MissingScopeError unless the credentials hold at least one scope of `any_of`.
+
+    Service accounts and tokens with no recorded scopes are not checked: Google decides.
+    """
+    if not any_of or _is_service_account(credentials):
+        return
+    granted = _granted_scopes(credentials)
+    if granted and not granted & set(any_of):
+        raise MissingScopeError(missing_scope_message(any_of, account))
+
+
+def is_scope_error(exc):
+    """True when a Google API error says the access token lacks a needed scope."""
+    text = str(exc)
+    return "ACCESS_TOKEN_SCOPE_INSUFFICIENT" in text or "insufficient authentication scopes" in text.lower()
+
+
+def get_service(service_name, version=None, scopes=None):
     """Get an authenticated Google API service client.
 
     Args:
         service_name: Google API service name (gmail, drive, docs, sheets, etc.)
         version: API version override. Defaults to standard version for the service.
+        scopes: Optional list of acceptable scopes (any one suffices). When the stored
+            token has none of them, raise MissingScopeError naming the scope and
+            `gw auth login` instead of making a call Google would refuse.
 
     Returns:
         Authenticated Google API service client.
@@ -616,7 +671,9 @@ def get_service(service_name, version=None):
         if not version:
             raise ValueError(f"Unknown service: {service_name}. Specify version explicitly.")
 
-    credentials, _ = get_credentials()
+    credentials, account = get_credentials()
+    if scopes:
+        check_scopes(credentials, scopes, account)
     if _readonly():
         global _hinted
         if not _hinted:
