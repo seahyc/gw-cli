@@ -36,6 +36,9 @@ You need a GCP project with OAuth credentials. One-time setup:
    - [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com)
    - [Google Forms API](https://console.cloud.google.com/apis/library/forms.googleapis.com)
    - [Google Slides API](https://console.cloud.google.com/apis/library/slides.googleapis.com)
+   - [Drive Activity API](https://console.cloud.google.com/apis/library/driveactivity.googleapis.com) (`gw drive activity`)
+   - [People API](https://console.cloud.google.com/apis/library/people.googleapis.com) (`gw contacts`)
+   - [Google Tasks API](https://console.cloud.google.com/apis/library/tasks.googleapis.com) (`gw tasks`)
 3. Go to **APIs & Services > Credentials > Create Credentials > OAuth client ID**
 4. Choose **Desktop app** as the application type
 5. Copy the **Client ID** and **Client Secret**
@@ -102,15 +105,22 @@ not set, `gw` maps its existing `GOOGLE_OAUTH_CLIENT_ID` /
 
 | Service | Description |
 |---------|-------------|
-| `gmail` | Search, read, draft, send emails |
-| `drive` | Search, read, upload, share files |
+| `gmail` | Search, read, draft, send emails; history, Pub/Sub watch, import/insert, settings (send-as, vacation, forwarding, IMAP/POP, delegates) |
+| `drive` | Search, read, upload, share files; activity (who changed what), change feed, push channels |
 | `docs` | Read, edit, insert content in documents |
-| `sheets` | Read, write, format spreadsheets |
-| `calendar` | List, create, modify events |
+| `sheets` | Read, write, format spreadsheets; comments pinned to cells, charts, pivot tables, tables, developer metadata |
+| `calendar` | List, create, modify events; free/busy, calendar list, sharing (ACL), recurring instances, push channels |
 | `forms` | Create forms, read responses |
 | `slides` | Create, read, batch-update presentations |
-| `comments` | Comments on Docs/Sheets/Slides |
+| `comments` | Comments on Docs/Sheets/Slides (Sheets: `--cell` pins to a cell, `where` maps comments to cells) |
+| `contacts` | Google Contacts (People API): list, search, create, update, delete, other contacts |
+| `tasks` | Google Tasks: task lists and tasks |
 | `auth` | Login, logout, status |
+
+Commands that need a scope your stored token was not granted fail with a message
+naming the scope; run `gw auth login` again to grant it. Scopes added in Nov 2026:
+`drive.activity.readonly`, `gmail.settings.sharing`, `contacts`,
+`contacts.other.readonly`, `tasks`.
 
 ### Examples
 
@@ -126,6 +136,23 @@ gw drive upload ./report.pdf --name "Q1 Report"
 
 # Create a calendar event
 gw calendar create-event --summary "Team sync" --start 2026-04-01T10:00:00 --end 2026-04-01T11:00:00
+
+# Comments on a Google Sheet: pin one to a cell, then see where every thread sits
+gw sheets comments insert SPREADSHEET_ID --cell "'Q4 Plan'!B5" --content "Source?"
+gw sheets comments where SPREADSHEET_ID      # 'Tab'!A1 per thread; flags deleted rows/columns
+gw sheets comments resolve SPREADSHEET_ID --comment-id COMMENT_ID
+
+# Who changed a file (or anything in a folder) this month
+gw drive activity FILE_ID --since 2026-11-01 --action EDIT COMMENT PERMISSION_CHANGE
+gw drive activity FOLDER_ID --folder
+
+# Free/busy and recurring-event occurrences
+gw calendar freebusy --time-min 2026-11-24 --time-max 2026-11-25 --calendars primary a@example.com
+gw calendar instances RECURRING_EVENT_ID
+
+# Gmail changes since a checkpoint
+gw gmail history                         # prints the current historyId
+gw gmail history --start-history-id 4631568 --types messageAdded
 
 # Get help for any command
 gw gmail send --help
