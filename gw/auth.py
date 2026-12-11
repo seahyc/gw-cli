@@ -593,7 +593,12 @@ def get_credentials():
         if not credentials.valid:
             raise _file_error(path, "refresh did not return valid credentials")
         if not _readonly():  # never store a read-only token over the full-access one
-            _save_credential_file(path, user_email, credentials)
+            try:
+                _save_credential_file(path, user_email, credentials)
+            except CredentialFileError:
+                # A sandbox may give read-only access to the file (a confined shell): the fresh token is valid for
+                # this call, so use it; the refresh token is unchanged and the next writable run stores one.
+                pass
         return credentials, user_email
 
     if credentials and credentials.valid:

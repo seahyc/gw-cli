@@ -62,6 +62,22 @@ def test_refresh_persists_and_failures_never_launch_auth(tmp_path, monkeypatch):
     assert "refresh failed" in str(exc.value)
 
 
+def test_refresh_works_when_the_file_is_read_only(tmp_path, monkeypatch):
+    path = tmp_path / "account.json"
+    auth._save_credential_file(path, "test@example.com", credentials(expired=True))
+    before = path.read_text()
+    monkeypatch.setenv("GW_CREDENTIALS_FILE", str(path))
+    def refresh(instance, request):
+        instance.token = "renewed-fake"
+        instance.expiry = datetime.utcnow() + timedelta(hours=1)
+    def cannot_write(path, *args):
+        raise auth._file_error(path, "could not persist credentials")
+    with patch.object(Credentials, "refresh", refresh), patch.object(auth, "_save_credential_file", cannot_write):
+        loaded, email = auth.get_credentials()
+    assert (loaded.token, email) == ("renewed-fake", "test@example.com")
+    assert path.read_text() == before
+
+
 def test_legacy_login_preserves_call_signature(monkeypatch):
     monkeypatch.delenv("GW_CREDENTIALS_FILE", raising=False)
     with patch.object(auth, "_run_oauth_flow", return_value=(credentials(), "test@example.com")) as flow:
