@@ -556,11 +556,19 @@ def exchange_manual_response(flow, redirect_response, account=None):
     if not redirect_response:
         raise ValueError("empty authorization response")
 
+    code = redirect_response
     if redirect_response.startswith("http://") or redirect_response.startswith("https://"):
-        flow.fetch_token(authorization_response=redirect_response)
-    else:
-        # Bare code pasted — exchange it directly.
-        flow.fetch_token(code=redirect_response)
+        # Pull the code out ourselves: oauthlib refuses to take an http://
+        # localhost redirect as `authorization_response` (insecure_transport).
+        from urllib.parse import parse_qs, urlparse
+
+        query = parse_qs(urlparse(redirect_response).query)
+        if query.get("error"):
+            raise ValueError(f"Google returned an error: {query['error'][0]}")
+        if not query.get("code"):
+            raise ValueError("no code in the pasted URL")
+        code = query["code"][0]
+    flow.fetch_token(code=code)
 
     return _finalize_credentials(flow.credentials, requested_account=account)
 
