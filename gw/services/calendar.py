@@ -417,6 +417,26 @@ def get_events(
     return text_output
 
 
+def get_events_raw(service, calendar_id, event_id, time_min, time_max, max_results, query,
+                   series=False, show_deleted=False):
+    """The API's own event objects, for callers that need fields the text view leaves out."""
+    if event_id:
+        return {"events": [service.events().get(calendarId=calendar_id, eventId=event_id).execute()]}
+    start = _correct_time_format_for_api(time_min, "time_min") or datetime.datetime.now(
+        datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+    params = {"calendarId": calendar_id, "timeMin": start, "maxResults": max_results,
+              "singleEvents": not series, "showDeleted": show_deleted}
+    if not series:
+        params["orderBy"] = "startTime"
+    end = _correct_time_format_for_api(time_max, "time_max")
+    if end:
+        params["timeMax"] = end
+    if query:
+        params["q"] = query
+    page = service.events().list(**params).execute()
+    return {"events": page.get("items", []), "next_page_token": page.get("nextPageToken")}
+
+
 def create_event(
     service,
     summary: str,

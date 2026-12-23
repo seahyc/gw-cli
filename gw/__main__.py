@@ -3,15 +3,19 @@
 Usage: python -m gw <service> <action> [args]
 """
 
-import argparse
 import json
 import os
 from pathlib import Path
 import shutil
 import sys
+import warnings
+
+# Google's libraries warn about the Python version on every run; it is not the caller's to act on.
+warnings.filterwarnings("ignore", category=FutureWarning, module=r"google\.")
+import argparse
 
 from gw.cli import gmail, drive, docs, sheets, calendar, forms, slides, comments, api, contacts, tasks
-from gw import throttle
+from gw import throttle, usage
 from gw.cli import calendar_more, docs_collab, drive_activity, gmail_mailbox, sheets_comments, sheets_objects
 
 
@@ -151,7 +155,7 @@ def main():
     # googleapiclient HttpRequest.execute() calls before any service client
     # is built. Idempotent.
     throttle.install()
-    parser = argparse.ArgumentParser(
+    parser = usage.Parser(
         prog="gw",
         description="Google Workspace CLI - interact with Google Workspace from the command line",
     )
@@ -220,7 +224,7 @@ def main():
     if _should_delegate_to_gws(argv, root_choices):
         _exec_gws(argv[1:] if argv and argv[0] in {"api", "gws"} else argv)
 
-    args = parser.parse_args(argv)
+    args = usage.parse(parser, argv)
 
     if not args.service:
         parser.print_help()
