@@ -14,11 +14,13 @@ without a second, separately-authenticated CLI.
 
 import json
 import os
+import sys
 import tempfile
 from pathlib import Path
 
 from gw.auth import SERVICE_VERSIONS, get_credentials
 from gw.output import success, error
+from gw.usage import NATIVE
 
 
 def register(subparsers):
@@ -27,8 +29,8 @@ def register(subparsers):
         help="Raw Google API passthrough: gw api <service> <resource> <method> [--params JSON] [--body JSON]",
     )
     parser.add_argument("api_service", help="Google API service name (drive, docs, sheets, gmail, calendar, forms, slides, script)")
-    parser.add_argument("resource", help="Discovery resource path, dot-separated (e.g. 'files', 'comments.replies')")
-    parser.add_argument("method", help="Method name on the resource (e.g. 'list', 'get', 'create')")
+    parser.add_argument("path", nargs="+", metavar="resource method",
+                        help="Resource path and method (e.g. 'files list', 'spreadsheets.values batchGet')")
     parser.add_argument("--version", help="API version override (default: gw's standard version for the service)")
     parser.add_argument("--params", help="JSON object of keyword arguments for the method call")
     parser.add_argument("--body", help="JSON object to pass as the method's 'body' argument")
@@ -46,7 +48,21 @@ def _resolve_resource(service, resource_path):
     return node
 
 
+def split_path(words):
+    """['spreadsheets', 'values', 'batch-get'] -> ('spreadsheets.values', 'batchGet')."""
+    *resource, method = words
+    head, *rest = method.split("-")
+    return ".".join(resource), head + "".join(part[:1].upper() + part[1:] for part in rest)
+
+
 def cmd_api(args):
+    if getattr(args, "path", None):
+        if len(args.path) < 2:
+            error("usage: gw api <service> <resource> <method> [--params JSON]")
+        args.resource, args.method = split_path(args.path)
+    native = NATIVE.get((args.api_service, args.resource, args.method))
+    if native:
+        print(f"hint: `{native}` does this", file=sys.stderr)
     try:
         from googleapiclient.discovery import build
 

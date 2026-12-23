@@ -21,6 +21,10 @@ def register(subparsers):
     p_events.add_argument("--query", help="Free-text search query")
     p_events.add_argument("--detailed", action="store_true")
     p_events.add_argument("--event-id", help="Get a single event by ID")
+    p_events.add_argument("--json", action="store_true", help="Return the API's event objects, every field")
+    p_events.add_argument("--series", action="store_true",
+                          help="Keep recurring events as one series with its rule (implies --json)")
+    p_events.add_argument("--show-deleted", action="store_true", help="Include cancelled events (implies --json)")
 
     # calendar create-event
     p_create = sub.add_parser("create-event", help="Create a new event")
@@ -86,6 +90,12 @@ def cmd_list(args):
 def cmd_events(args):
     try:
         service = get_service("calendar")
+        if args.json or args.series or args.show_deleted:
+            success(calendar.get_events_raw(
+                service, args.calendar_id, args.event_id, args.time_min, args.time_max,
+                args.max_results, args.query, args.series, args.show_deleted,
+            ))
+            return
         result = calendar.get_events(
             service,
             calendar_id=args.calendar_id,
