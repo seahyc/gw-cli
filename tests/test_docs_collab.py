@@ -270,11 +270,11 @@ def test_load_snapshot_refs(tmp_path, monkeypatch):
 
 
 def test_sentence_case_keeps_proper_nouns():
-    # "Glints" is not a common heading word, so it keeps its capital.
-    assert dc.sentence_case("Glints Revenue Update") == "Glints revenue update"
-    assert dc.sentence_case("Next Steps For Glints In Jakarta") == "Next steps for Glints in Jakarta"
+    # "Acme" is not a common heading word, so it keeps its capital.
+    assert dc.sentence_case("Acme Revenue Update") == "Acme revenue update"
+    assert dc.sentence_case("Next Steps For Acme In Jakarta") == "Next steps for Acme in Jakarta"
 
 
 def test_sentence_case_keep_list():
     assert dc.sentence_case("Review Plan", keep=["plan"]) == "Review Plan"
-    assert dc.sentence_case("GLINTS REVENUE UPDATE", keep=["glints"]) == "Glints revenue update"
+    assert dc.sentence_case("ACME REVENUE UPDATE", keep=["acme"]) == "Acme revenue update"

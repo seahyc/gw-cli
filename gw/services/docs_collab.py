@@ -720,7 +720,7 @@ _BORDER = "#d1d5db"
 
 
 # Title Case words that sentence_case() may lowercase. Anything not listed is
-# left alone, so proper nouns ("Glints", "Jakarta") keep their capital; an
+# left alone, so proper nouns ("Acme", "Jakarta") keep their capital; an
 # unlisted common word staying capitalised is the cheaper mistake.
 COMMON_HEADING_WORDS = frozenset("""
 a about above across after against all also an and any are as at be before
@@ -745,7 +745,7 @@ def sentence_case(text: str, keep=()) -> str:
 
     "QUARTERLY REVENUE UPDATE" -> "Quarterly revenue update"
     "Next Steps For The API"   -> "Next steps for the API"
-    "Why Glints Wins In Jakarta" -> "Why Glints wins in Jakarta" only if "wins"
+    "Why Acme Wins In Jakarta" -> "Why Acme wins in Jakarta" only if "wins"
     were listed; unlisted Title Case words (likely names) are kept as written.
 
     Only Title Case words found in COMMON_HEADING_WORDS are lowercased; words in
