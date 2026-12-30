@@ -6,17 +6,17 @@ Originally forked from [taylorwilsdon/google_workspace_mcp](https://github.com/t
 
 ## Install
 
-Requires Python 3.10+ and [uv](https://docs.astral.sh/uv/).
+Requires Python 3.10+, [uv](https://docs.astral.sh/uv/) and your own Google Cloud OAuth client (set up below). Runs on macOS and Linux.
 
 ```bash
 # Clone and create a shell wrapper
-git clone https://github.com/seahyc/gw-cli.git ~/Code/tools/gw-cli
+git clone https://github.com/seahyc/gw-cli.git ~/gw-cli
 
 # Create the wrapper script
 mkdir -p ~/.local/bin
 cat > ~/.local/bin/gw << 'EOF'
 #!/bin/bash
-exec uv run --project ~/Code/tools/gw-cli python -m gw "$@"
+exec uv run --project "$HOME/gw-cli" python -m gw "$@"
 EOF
 chmod +x ~/.local/bin/gw
 ```
@@ -58,7 +58,7 @@ Then authenticate:
 gw auth login
 ```
 
-This opens a browser for Google OAuth consent and stores credentials in macOS Keychain. After login, the env vars are no longer needed — credentials are refreshed automatically.
+This opens a browser for Google OAuth consent and stores credentials in the system keyring (macOS Keychain, or a Secret Service provider such as GNOME Keyring on Linux). After login, the env vars are no longer needed — credentials are refreshed automatically.
 
 To check status or re-authenticate:
 
@@ -67,6 +67,21 @@ gw auth status    # Check current auth state
 gw auth login     # Re-authenticate (e.g., after token revocation)
 gw auth logout    # Remove stored credentials
 ```
+
+### Machines without a keyring
+
+On a headless server or in a scheduled job, keep the credentials in a file that only you can read (permissions 0600) instead:
+
+```bash
+gw auth login --credential-file ~/.config/gw/credentials.json --print-url
+export GW_CREDENTIALS_FILE=~/.config/gw/credentials.json
+```
+
+With a credentials file, `GW_READONLY=1` asks Google for read-only Drive, Sheets and Docs access only, which is a safer way to hand it to an agent.
+
+## Using it from an agent
+
+[`skill/SKILL.md`](skill/SKILL.md) is a ready-made skill file that tells a coding agent how to use `gw`. Copy or link the `skill` folder into your agent's skills folder.
 
 ## Usage
 
